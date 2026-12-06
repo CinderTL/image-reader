@@ -17,14 +17,20 @@
       <button data-act="settings" title="Settings">Settings</button>
     </div>
     <button id="pick" class="big">Select folder</button>
+    <form class="path-form" id="empty-path-form">
+      <input id="empty-path" type="text" placeholder="…or paste a folder path and press Enter" spellcheck="false" autocomplete="off">
+      <button type="submit">Open</button>
+    </form>
     <p class="incognito-note">Incognito window: nothing you open here is remembered.</p>
   </section>
 
   <!-- Library -->
   <section id="library" class="view" hidden>
     <header class="bar">
-      <strong id="lib-name"></strong>
-      <button data-act="pick">Change folder</button>
+      <form class="path-form" id="lib-path-form">
+        <input id="lib-path" type="text" title="Library folder: edit or paste a path, then press Enter" spellcheck="false" autocomplete="off">
+      </form>
+      <button data-act="pick">Browse…</button>
       <input id="search" type="search" placeholder="Search" autocomplete="off">
       <select id="tag-filter"><option value="">All tags</option></select>
       <button id="continue" hidden></button>
@@ -41,6 +47,9 @@
     <header class="bar" id="reader-bar">
       <button id="back" title="Back to library (Esc)">Back</button>
       <strong id="book-name"></strong>
+      <button id="prev-ch" title="Previous chapter ([)">‹</button>
+      <select id="chapter" title="Chapter"></select>
+      <button id="next-ch" title="Next chapter (])">›</button>
       <span id="counter"></span>
       <span class="grow"></span>
       <select id="mode" title="Reading mode (1/2/3)">

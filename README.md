@@ -2,8 +2,10 @@
 
 Fast, dark, no-nonsense reader for comics stored as folders of images.
 
-- Pick a folder: every subfolder is a book, every image inside it is a page
-  (natural order, so `1, 2, 10` and `001, 002, 010` both sort right).
+- Pick a folder (or paste its path): every subfolder is a book. A book's
+  images are its pages; if it holds subfolders instead (`Ch.001`, `Chapter 2`,
+  `c3`, `Vol 1/Ch 4` …) those are chapters, ordered by their numbers whatever
+  the prefix. Pages sort naturally, so `1, 2, 10` and `001, 002, 010` both work.
 - Formats: jpg, jpeg, png, webp, gif, bmp, avif — mixed freely.
 - Reading modes: scroll, single page, double page. Zoom: fit width / height /
   page, original, and free zoom.
@@ -36,7 +38,8 @@ Uninstall: `sudo apt remove image-reader`.
 | --- | --- |
 | `←` `→` / click left or right half | previous / next page |
 | `Space` / `Shift+Space`, `PgUp` / `PgDn` | scroll a screen (turns the page at the edge) |
-| `Home` / `End` | first / last page |
+| `Home` / `End` | first / last page of the chapter |
+| `]` / `[` | next / previous chapter (turning past the last page also moves on) |
 | `1` `2` `3` | scroll / single / double mode |
 | `W` `H` `P` `O` | fit width / height / page / original |
 | `+` `-` `0`, `Ctrl+wheel` | zoom in / out / reset |

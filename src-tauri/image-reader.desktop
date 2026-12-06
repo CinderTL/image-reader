@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Image Reader
+Comment=Fast reader for comics stored as folders of images
+Exec=image-reader
+Icon=/usr/share/icons/hicolor/512x512/apps/image-reader.png
+StartupWMClass=image-reader
+Categories=Graphics;Viewer;
+Terminal=false

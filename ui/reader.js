@@ -7,6 +7,9 @@ const ZOOM_STEP = 1.1;
 
 const R = {
   book: null,
+  chapters: [],     // [{ name, path }]; a flat book has one
+  ci: 0,            // current chapter index
+  loading: false,
   pages: [],
   index: 0,
   mode: 'single',   // scroll | single | double
@@ -24,6 +27,9 @@ function initReader() {
   $('#zoom-in').onclick = () => zoomBy(ZOOM_STEP);
   $('#zoom-out').onclick = () => zoomBy(1 / ZOOM_STEP);
   $('#fullscreen').onclick = toggleFullscreen;
+  $('#chapter').onchange = (e) => loadChapter(Number(e.target.value), 0);
+  $('#prev-ch').onclick = () => prevChapter(0);
+  $('#next-ch').onclick = nextChapter;
 
   const view = $('#view');
   view.addEventListener('wheel', (e) => {
@@ -59,14 +65,14 @@ function parseZoom(z) {
 }
 
 async function openBook(book) {
-  let pages;
+  let chapters;
   try {
-    pages = await invoke('list_pages', { path: book.path });
+    chapters = await invoke('list_chapters', { path: book.path });
   } catch (e) {
     alert(`Can't open "${book.name}":\n${e}`);
     return;
   }
-  if (!pages.length) {
+  if (!chapters.length) {
     alert(`"${book.name}" has no images.`);
     return;
   }
@@ -74,21 +80,63 @@ async function openBook(book) {
   const saved = App.history.books[book.path];
   const last = App.history.books[App.history.lastBook];
   const prefs = saved || last;
-  R.book = book;
-  R.pages = pages;
-  R.index = saved ? Math.min(saved.page, pages.length - 1) : 0;
   if (prefs && ['scroll', 'single', 'double'].includes(prefs.mode)) R.mode = prefs.mode;
   if (prefs) {
     const z = parseZoom(prefs.zoom);
     if (z.fit) R.fit = z.fit;
     R.scale = z.scale;
   }
+  let ci = 0;
+  let page = saved ? saved.page : 0;
+  if (saved && saved.chapter) {
+    ci = chapters.findIndex((c) => c.path === saved.chapter);
+    if (ci < 0) [ci, page] = [0, 0];
+  }
+  R.book = book;
+  R.chapters = chapters;
+  const multi = chapters.length > 1;
+  $('#chapter').replaceChildren(...chapters.map((c, i) => new Option(c.name, i)));
+  for (const id of ['#chapter', '#prev-ch', '#next-ch']) $(id).hidden = !multi;
   $('#book-name').textContent = book.name;
   showView('reader');
-  render();
+  if (!(await loadChapter(ci, page))) {
+    closeBook();
+    return;
+  }
   $('#view').focus();
   wake();
+}
+
+// Load chapter `ci` at page `at` (a number, or 'last').
+async function loadChapter(ci, at) {
+  if (R.loading || ci < 0 || ci >= R.chapters.length) return false;
+  R.loading = true;
+  try {
+    const pages = await invoke('list_pages', { path: R.chapters[ci].path });
+    if (!pages.length) throw new Error('no images');
+    R.ci = ci;
+    R.pages = pages;
+    R.index = at === 'last' ? pages.length - 1 : Math.max(0, Math.min(at, pages.length - 1));
+  } catch (e) {
+    alert(`Can't open chapter "${R.chapters[ci].name}":\n${e}`);
+    return false;
+  } finally {
+    R.loading = false;
+  }
+  $('#chapter').value = ci;
+  $('#prev-ch').disabled = ci === 0;
+  $('#next-ch').disabled = ci === R.chapters.length - 1;
+  render();
   save();
+  return true;
+}
+
+function nextChapter() {
+  return loadChapter(R.ci + 1, 0);
+}
+
+function prevChapter(at = 'last') {
+  return loadChapter(R.ci - 1, at);
 }
 
 async function closeBook() {
@@ -120,7 +168,7 @@ function makePage(i) {
 }
 
 function visibleIndexes() {
-  if (R.mode === 'single') return [R.index];
+  if (R.mode !== 'double') return [R.index];
   // Double: cover alone, then pairs (1,2), (3,4) ...
   if (R.index === 0) return [0];
   return [R.index, R.index + 1].filter((i) => i < R.pages.length);
@@ -133,6 +181,13 @@ function render() {
   $('#fit').value = R.fit;
   if (R.mode === 'scroll') {
     pages.replaceChildren(...R.pages.map((_, i) => makePage(i)));
+    if (R.ci < R.chapters.length - 1) {
+      const btn = document.createElement('button');
+      btn.className = 'next-chapter';
+      btn.textContent = `Next chapter: ${R.chapters[R.ci + 1].name} →`;
+      btn.onclick = nextChapter;
+      pages.append(btn);
+    }
     scrollToPage(R.index);
   } else {
     if (R.mode === 'double' && R.index > 0 && R.index % 2 === 0) R.index -= 1;
@@ -190,7 +245,7 @@ function scrollToPage(i) {
 }
 
 function trackScrollPage() {
-  const els = $('#pages').children;
+  const els = $$('#pages > [data-i]');
   const top = $('#view').scrollTop + 1;
   let lo = 0;
   let hi = els.length - 1;
@@ -223,11 +278,19 @@ function goTo(i) {
 }
 
 function next() {
+  if (visibleIndexes().at(-1) >= R.pages.length - 1) {
+    nextChapter();
+    return;
+  }
   if (R.mode === 'double') goTo(R.index === 0 ? 1 : R.index + 2);
   else goTo(R.index + 1);
 }
 
 function prev() {
+  if (R.index === 0) {
+    prevChapter();
+    return;
+  }
   if (R.mode === 'double') goTo(R.index <= 1 ? 0 : R.index - 2);
   else goTo(R.index - 1);
 }
@@ -278,6 +341,7 @@ function flushSave() {
   if (!R.book) return;
   recordVisit({
     book: R.book.path,
+    chapter: R.chapters.length > 1 ? R.chapters[R.ci].path : null,
     page: R.index,
     mode: R.mode,
     zoom: `${R.fit}@${R.scale.toFixed(3)}`,
@@ -295,6 +359,10 @@ function wake() {
 }
 
 // ---- Keyboard ----
+
+function atBottom(view) {
+  return view.scrollTop + view.clientHeight >= view.scrollHeight - 2;
+}
 
 async function onEscape() {
   const w = T.window.getCurrentWindow();
@@ -317,10 +385,14 @@ function onKey(e) {
       const atTop = view.scrollTop <= 0;
       if (R.mode !== 'scroll' && !e.shiftKey && atEnd) next();
       else if (R.mode !== 'scroll' && e.shiftKey && atTop) prev();
+      else if (R.mode === 'scroll' && !e.shiftKey && atBottom(view)) nextChapter();
       else view.scrollBy(0, e.shiftKey ? -screen : screen);
     } else if (e.shiftKey) prev();
     else next();
-  } else if (k === 'PageDown') view.scrollBy(0, screen);
+  } else if (k === ']') nextChapter();
+  else if (k === '[') prevChapter(0);
+  else if (k === 'PageDown' && atBottom(view)) nextChapter();
+  else if (k === 'PageDown') view.scrollBy(0, screen);
   else if (k === 'PageUp') view.scrollBy(0, -screen);
   else if (k === 'Home') goTo(0);
   else if (k === 'End') goTo(R.pages.length - 1);

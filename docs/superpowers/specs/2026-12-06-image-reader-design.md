@@ -40,8 +40,6 @@ command.
 ## Non-goals
 
 - No archive formats (cbz/cbr/zip/pdf). Folders of images only.
-- No nested chapters: only images directly inside a book folder count; deeper
-  subfolders are ignored.
 - No thumbnail cache, no database, no metadata scraping, no editing images.
 - No right-to-left / manga mode in v1.
 - No pretty UI work beyond dark, clean and readable.
@@ -183,3 +181,18 @@ install command. Tauri is the only option meeting all of these at once.
 - Exact CSS, top-bar layout, auto-hide timing.
 - Zoom step size and min/max.
 - Natural sort implementation details (crate or hand-written).
+
+## Update 2026-12-06: chapters, path entry, icon
+
+- A book may hold chapter subfolders (any depth up to 4, e.g. `Vol 1/Ch 3`).
+  Chapters sort by the sequence of numbers in their names (`c1 < Chapter 2 <
+  Ch.10 < Ch.10.5`), names without numbers first. Images directly in a book with
+  chapter folders become a first chapter and the cover.
+- Reader: chapter picker, `[`/`]`, page-turn past the end moves chapter, scroll
+  mode ends with a "Next chapter" button. History stores the chapter path.
+- Folder path can be typed/pasted on the empty screen and in the library bar
+  (`~` and `file://` accepted). The picker uses the desktop portal (native KDE
+  dialog), falling back to zenity.
+- Packaging: `productName` is `image-reader` so the desktop file
+  `image-reader.desktop` matches the Wayland app id; the entry uses an absolute
+  icon path so icon themes cannot shadow it.

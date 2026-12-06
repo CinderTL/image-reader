@@ -22,6 +22,8 @@ button, select, input {
 }
 button:hover, select:hover { border-color: #555; }
 button.big { font-size: 18px; padding: 14px 28px; }
+.bar button { white-space: nowrap; }
+#continue { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .grow { flex: 1; }
 
 .view { position: absolute; inset: 0; }
@@ -34,6 +36,12 @@ body.incognito .view { top: 3px; }
   background: var(--panel); border-bottom: 1px solid var(--line); height: 44px; }
 .bar strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
 #search { width: 180px; }
+.path-form { display: flex; gap: 6px; margin: 0; }
+#empty .path-form { width: min(560px, 90vw); }
+#empty-path { flex: 1; }
+#lib-path { width: 32vw; min-width: 160px; font-weight: 600; }
+#chapter { max-width: 220px; }
+.next-chapter { display: block; margin: 24px auto 40vh; font-size: 16px; padding: 12px 24px; }
 
 /* Library */
 #library { display: flex; flex-direction: column; }
@@ -44,6 +52,7 @@ body.incognito .view { top: 3px; }
   background: var(--panel); border-radius: 3px; }
 .card:hover img { outline: 2px solid var(--accent); }
 .card .name { margin-top: 4px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .meta { font-size: 11px; color: var(--dim); }
 .card .tagline { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card .badge { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.75);
   font-size: 11px; padding: 1px 6px; border-radius: 3px; }

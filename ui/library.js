@@ -4,6 +4,8 @@
 let editingBook = null;
 
 function initLibrary() {
+  $('#empty-path-form').onsubmit = (e) => { e.preventDefault(); submitPath($('#empty-path')); };
+  $('#lib-path-form').onsubmit = (e) => { e.preventDefault(); submitPath($('#lib-path')); };
   $('#search').oninput = renderLibrary;
   $('#tag-filter').onchange = renderLibrary;
   $('#tags-close').onclick = () => $('#tags').close();
@@ -29,24 +31,29 @@ function initLibrary() {
 }
 
 // Throws if the folder cannot be read; callers on startup fall back to empty.
-async function openLibrary(path, { quiet = false } = {}) {
-  let books;
+async function openLibrary(input, { quiet = false } = {}) {
+  let path, books;
   try {
-    books = await invoke('scan_library', { path });
+    [path, books] = await invoke('scan_library', { path: input });
   } catch (e) {
-    if (!quiet) alert(`Can't open folder:\n${e}`);
+    if (!quiet) alert(`Can't open folder:\n${input}\n\n${e}`);
     throw e;
   }
   App.library = path;
   App.books = books;
   App.tags = await invoke('read_tags', { library: path });
-  $('#lib-name').textContent = baseName(path);
+  $('#lib-path').value = path;
   $('#search').value = '';
   $('#tag-filter').value = '';
   if (!quiet) recordVisit({ book: null });
   await refreshHistory();
   renderLibrary();
   showView('library');
+}
+
+function submitPath(input) {
+  const value = input.value.trim();
+  if (value) openLibrary(value).catch(() => input.focus());
 }
 
 function allTags() {
@@ -85,18 +92,24 @@ function renderLibrary() {
     name.className = 'name';
     name.textContent = book.name;
     name.title = book.name;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const unit = book.chaptered ? 'chapter' : 'page';
+    meta.textContent = `${book.count} ${unit}${book.count === 1 ? '' : 's'}`;
     const tagline = document.createElement('div');
     tagline.className = 'tagline';
     tagline.textContent = tags.join(', ');
     const btn = document.createElement('button');
     btn.className = 'tag-btn';
     btn.textContent = 'Tags';
-    card.append(img, btn, name, tagline);
+    card.append(img, btn, name, meta, tagline);
     const prog = App.history.books[book.path];
     if (prog) {
       const badge = document.createElement('span');
       badge.className = 'badge';
-      badge.textContent = `${prog.page + 1} / ${book.pageCount}`;
+      badge.textContent = prog.chapter
+        ? `${baseName(prog.chapter)} · p${prog.page + 1}`
+        : `${prog.page + 1} / ${book.count}`;
       card.append(badge);
     }
     frag.append(card);

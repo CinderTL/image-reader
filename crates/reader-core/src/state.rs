@@ -25,6 +25,8 @@ impl Default for Settings {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BookProgress {
+    /// Path of the chapter being read; `None` for a flat book.
+    pub chapter: Option<String>,
     pub page: usize,
     pub mode: String,
     pub zoom: String,
@@ -46,6 +48,7 @@ pub struct History {
 pub struct Visit {
     pub library: String,
     pub book: Option<String>,
+    pub chapter: Option<String>,
     pub page: usize,
     pub mode: String,
     pub zoom: String,
@@ -109,6 +112,7 @@ impl Store {
             h.books.insert(
                 book.clone(),
                 BookProgress {
+                    chapter: visit.chapter.clone(),
                     page: visit.page,
                     mode: visit.mode.clone(),
                     zoom: visit.zoom.clone(),
@@ -153,6 +157,7 @@ mod tests {
         Visit {
             library: "/lib".into(),
             book: Some(book.into()),
+            chapter: None,
             page,
             mode: "single".into(),
             zoom: "page@1".into(),
@@ -171,6 +176,18 @@ mod tests {
         assert_eq!(h.books["/lib/A"].page, 3);
         assert_eq!(h.books["/lib/B"].last_read, 20);
         assert_eq!(h.books["/lib/B"].zoom, "page@1");
+    }
+
+    #[test]
+    fn visit_saves_chapter() {
+        let (_d, s) = store();
+        let mut v = visit("/lib/A", 2);
+        v.chapter = Some("/lib/A/Ch.005".into());
+        s.record_visit(&v, false, 1).unwrap();
+        assert_eq!(
+            s.load_history().books["/lib/A"].chapter.as_deref(),
+            Some("/lib/A/Ch.005")
+        );
     }
 
     #[test]

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Image Reader",
+  "productName": "image-reader",
   "mainBinaryName": "image-reader",
   "version": "0.1.0",
   "identifier": "com.imagereader.reader",
@@ -24,13 +24,17 @@
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost",
       "assetProtocol": {
         "enable": true,
-        "scope": ["**"]
+        "scope": [
+          "**"
+        ]
       }
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["deb"],
+    "targets": [
+      "deb"
+    ],
     "category": "GraphicsAndDesign",
     "shortDescription": "Fast reader for comics stored as folders of images",
     "longDescription": "Opens a folder of comics, where each subfolder is a book and its images are the pages. Scroll or page-by-page reading, zoom, tags, history and incognito windows.",
@@ -42,7 +46,8 @@
     ],
     "linux": {
       "deb": {
-        "section": "graphics"
+        "section": "graphics",
+        "desktopTemplate": "image-reader.desktop"
       }
     }
   }

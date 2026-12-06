@@ -1,9 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use reader_core::library::{self, Book};
+use reader_core::library::{self, Book, Chapter};
 use reader_core::state::{History, Settings, Store, Visit};
 use reader_core::tags::{self, TagFile};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -19,9 +19,25 @@ fn err(e: impl ToString) -> String {
     e.to_string()
 }
 
+/// Accept pasted paths like "~/Comics" or "file:///home/me/Comics".
+fn expand(path: &str) -> PathBuf {
+    let path = path.trim().trim_start_matches("file://");
+    match path.strip_prefix("~/") {
+        Some(rest) => std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join(rest),
+        None => PathBuf::from(path),
+    }
+}
+
 #[tauri::command]
-async fn scan_library(path: String) -> Result<Vec<Book>, String> {
-    library::scan_library(Path::new(&path)).map_err(err)
+async fn scan_library(path: String) -> Result<(String, Vec<Book>), String> {
+    let path = std::fs::canonicalize(expand(&path)).map_err(err)?;
+    let books = library::scan_library(&path).map_err(err)?;
+    Ok((path.to_string_lossy().into_owned(), books))
+}
+
+#[tauri::command]
+async fn list_chapters(path: String) -> Result<Vec<Chapter>, String> {
+    library::list_chapters(Path::new(&path)).map_err(err)
 }
 
 #[tauri::command]
@@ -99,6 +115,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             scan_library,
+            list_chapters,
             list_pages,
             read_tags,
             write_tags,
