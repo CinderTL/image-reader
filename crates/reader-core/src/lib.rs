@@ -1,5 +1,6 @@
 pub mod library;
 pub mod natsort;
+pub mod state;
 pub mod tags;
 
 use std::io::{self, Write};
