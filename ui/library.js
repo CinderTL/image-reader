@@ -159,4 +159,5 @@ async function setTags(list) {
     $('#tag-error').hidden = false;
   }
   renderTagEditor();
+  renderLibrary();
 }

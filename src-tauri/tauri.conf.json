@@ -3,7 +3,7 @@
   "productName": "Image Reader",
   "mainBinaryName": "image-reader",
   "version": "0.1.0",
-  "identifier": "com.imagereader.app",
+  "identifier": "com.imagereader.reader",
   "build": {
     "frontendDist": "../ui"
   },
@@ -31,7 +31,7 @@
   "bundle": {
     "active": true,
     "targets": ["deb"],
-    "category": "Graphics",
+    "category": "GraphicsAndDesign",
     "shortDescription": "Fast reader for comics stored as folders of images",
     "longDescription": "Opens a folder of comics, where each subfolder is a book and its images are the pages. Scroll or page-by-page reading, zoom, tags, history and incognito windows.",
     "icon": [

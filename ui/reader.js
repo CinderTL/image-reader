@@ -304,7 +304,7 @@ async function onEscape() {
 
 function onKey(e) {
   if (!R.book || $('#reader').hidden || document.querySelector('dialog[open]')) return;
-  if (e.target.matches('input, select')) return;
+  if (e.target.matches?.('input, select')) return;
   const view = $('#view');
   const screen = view.clientHeight * 0.9;
   const k = e.key;

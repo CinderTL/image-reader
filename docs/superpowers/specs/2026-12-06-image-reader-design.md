@@ -112,7 +112,7 @@ install command. Tauri is the only option meeting all of these at once.
 
 ### History and settings
 
-- Stored in the app's config dir: `~/.config/com.imagereader.app/`
+- Stored in the app's config dir: `~/.config/com.imagereader.reader/`
   - `settings.json`: `{historyEnabled: true, historyPaused: false}`.
   - `history.json`: `{lastLibrary, lastBook, books: {"<absolute book path>":
     {page, mode, zoom, lastRead}}, recent: [...]}`.
@@ -153,7 +153,7 @@ install command. Tauri is the only option meeting all of these at once.
 ### Packaging
 
 - App name **Image Reader** (binary `image-reader`, identifier
-  `com.imagereader.app`). Desktop entry under Graphics/Viewer.
+  `com.imagereader.reader`). Desktop entry under Graphics/Viewer.
 - `npm run tauri build -- --bundles deb` → `src-tauri/target/release/bundle/deb/
   image-reader_0.1.0_amd64.deb`.
 - Icon: a placeholder icon ships until the user provides a generated one; then
@@ -170,7 +170,7 @@ install command. Tauri is the only option meeting all of these at once.
 
 ## Calls made by Claude (user can override)
 
-- Name "Image Reader" and identifier `com.imagereader.app`.
+- Name "Image Reader" and identifier `com.imagereader.reader`.
 - Tags file name `.image-reader-tags.json`, hidden.
 - Incognito windows can still edit tags (tags are library data).
 - Double-page mode included; manga RTL excluded.

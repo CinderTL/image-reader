@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- App name `Image Reader`, binary `image-reader`, identifier `com.imagereader.app`, version `0.1.0`.
+- App name `Image Reader`, binary `image-reader`, identifier `com.imagereader.reader`, version `0.1.0`.
 - Tags file `<library>/.image-reader-tags.json`, format `{"version":1,"books":{"<folder name>":["tag"]}}`, atomic write.
 - Config dir files: `settings.json` `{historyEnabled, historyPaused}`, `history.json` `{lastLibrary, lastBook, books:{<abs book path>:{page,mode,zoom,lastRead}}, recent:[]}`.
 - Image extensions (case-insensitive): jpg jpeg png webp gif bmp avif.

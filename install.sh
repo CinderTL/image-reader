@@ -46,7 +46,7 @@ fi
 say "Building Image Reader"
 tauri build --bundles deb
 
-deb=$(ls -t target/release/bundle/deb/image-reader_*.deb 2>/dev/null | head -n1)
+deb=$(ls -t target/release/bundle/deb/*.deb 2>/dev/null | head -n1)
 [ -n "$deb" ] || die "Build finished but no .deb was found in target/release/bundle/deb/."
 
 say "Installing $(basename "$deb") (needs sudo)"
