@@ -1,5 +1,5 @@
-use serde::Serialize;
 use crate::natsort::natural_cmp;
+use serde::Serialize;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -76,7 +76,13 @@ mod tests {
     fn file_names(pages: &[String]) -> Vec<String> {
         pages
             .iter()
-            .map(|p| Path::new(p).file_name().unwrap().to_string_lossy().into_owned())
+            .map(|p| {
+                Path::new(p)
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .collect()
     }
 
@@ -84,7 +90,14 @@ mod tests {
     fn list_pages_keeps_images_only_in_natural_order() {
         let dir = tempfile::tempdir().unwrap();
         let book = dir.path();
-        for f in ["3.WEBP", "1.jpg", "02.png", ".DS_Store", "Thumbs.db", "notes.txt"] {
+        for f in [
+            "3.WEBP",
+            "1.jpg",
+            "02.png",
+            ".DS_Store",
+            "Thumbs.db",
+            "notes.txt",
+        ] {
             touch(book.join(f));
         }
         fs::create_dir(book.join("extras")).unwrap();

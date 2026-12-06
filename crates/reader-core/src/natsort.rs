@@ -62,6 +62,9 @@ mod tests {
 
     #[test]
     fn mixed_padding_is_stable() {
-        assert_eq!(sorted(vec!["02", "1", "10", "003"]), vec!["1", "02", "003", "10"]);
+        assert_eq!(
+            sorted(vec!["02", "1", "10", "003"]),
+            vec!["1", "02", "003", "10"]
+        );
     }
 }
