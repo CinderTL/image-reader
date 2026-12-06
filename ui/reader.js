@@ -163,7 +163,9 @@ function makePage(i) {
     const anchor = captureAnchor();
     p.width = img.naturalWidth;
     p.height = img.naturalHeight;
-    sizeImage(img);
+    // In scroll mode one page can move the shared column width.
+    if (R.mode === 'scroll') for (const el of $$('#pages img')) sizeImage(el);
+    else sizeImage(img);
     restoreAnchor(anchor);
   };
   img.onerror = () => {
@@ -188,6 +190,8 @@ function visibleIndexes() {
 function render() {
   const pages = $('#pages');
   pages.className = R.mode;
+  // A permanent scrollbar keeps the view width stable while pages are sized.
+  $('#view').classList.toggle('scroll', R.mode === 'scroll');
   $('#mode').value = R.mode;
   $('#fit').value = R.fit;
   if (R.mode === 'scroll') {
@@ -228,7 +232,8 @@ function sizeImage(img) {
   const vw = view.clientWidth / perRow;
   const vh = view.clientHeight;
   let w;
-  switch (R.fit) {
+  if (R.mode === 'scroll') w = columnWidth(vw, vh);
+  else switch (R.fit) {
     case 'width': w = vw; break;
     case 'height': w = (nw * vh) / nh; break;
     case 'original': w = nw; break;
@@ -238,6 +243,24 @@ function sizeImage(img) {
   img.style.width = `${Math.round(w)}px`;
   img.style.height = `${Math.round((w * nh) / nw)}px`;
   img.classList.add('sized');
+}
+
+// Scroll mode lays every page out at one shared width (scaled, never
+// stretched), so pages of different pixel widths line up as one strip.
+// The base is the wider typical page width (75th percentile).
+function columnWidth(vw, vh) {
+  const sizes = R.pages.filter((p) => p.width && p.height);
+  if (!sizes.length) return vw;
+  const widths = sizes.map((p) => p.width).sort((a, b) => a - b);
+  const bw = widths[Math.ceil((widths.length - 1) * 0.75)];
+  const ratios = sizes.map((p) => p.height / p.width).sort((a, b) => a - b);
+  const bh = bw * ratios[Math.floor((ratios.length - 1) / 2)];
+  switch (R.fit) {
+    case 'width': return vw;
+    case 'height': return (bw * vh) / bh;
+    case 'original': return bw;
+    default: return Math.min(vw, bw);
+  }
 }
 
 // Resize every page while keeping the point at (clientX, clientY), or the

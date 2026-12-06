@@ -1464,7 +1464,7 @@ dependencies = [
 
 [[package]]
 name = "image-reader"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "reader-core",
  "serde",
