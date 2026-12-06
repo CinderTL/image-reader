@@ -15,12 +15,18 @@ Fast, dark, no-nonsense reader for comics stored as folders of images.
 
 ## Install
 
+From this folder, as your normal user:
+
 ```bash
-sudo apt install ./image-reader_0.1.0_amd64.deb
+./install.sh
 ```
 
-Needs WebKitGTK 4.1: Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Pop!_OS 22.04+.
-apt pulls the dependencies.
+It installs the build dependencies (asks for sudo), Rust if missing, builds the
+app and installs the resulting `.deb`. Needs WebKitGTK 4.1: Ubuntu 22.04+,
+Debian 12+, Linux Mint 21+, Pop!_OS 22.04+.
+
+Already have the `.deb`? `sudo apt install ./image-reader_0.1.0_amd64.deb`
+pulls its runtime dependencies by itself.
 
 Uninstall: `sudo apt remove image-reader`.
 
