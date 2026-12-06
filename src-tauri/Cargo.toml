@@ -1,6 +1,6 @@
 [package]
 name = "image-reader"
-version = "0.2.0"
+version = "0.2.1"
 description = "Image Reader - a fast folder-of-images comic reader"
 edition = "2021"
 

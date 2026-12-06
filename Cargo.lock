@@ -1464,7 +1464,7 @@ dependencies = [
 
 [[package]]
 name = "image-reader"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "reader-core",
  "serde",
@@ -1473,6 +1473,12 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
 ]
+
+[[package]]
+name = "imagesize"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09e54e57b4c48b40f7aec75635392b12b3421fa26fe8b4332e63138ed278459c"
 
 [[package]]
 name = "indexmap"
@@ -2466,6 +2472,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 name = "reader-core"
 version = "0.1.0"
 dependencies = [
+ "imagesize",
  "serde",
  "serde_json",
  "tempfile",

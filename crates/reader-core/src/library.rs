@@ -81,6 +81,33 @@ pub fn list_chapters(book: &Path) -> io::Result<Vec<Chapter>> {
     Ok(out)
 }
 
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Page {
+    pub path: String,
+    /// Pixel size read from the file header; 0 when it cannot be read.
+    pub width: usize,
+    pub height: usize,
+}
+
+/// The pages of `dir` with their pixel sizes, so the reader can lay out
+/// every page before any image is decoded.
+pub fn list_pages_sized(dir: &Path) -> io::Result<Vec<Page>> {
+    Ok(list_pages(dir)?
+        .into_iter()
+        .map(|path| {
+            let (width, height) = imagesize::size(&path)
+                .map(|s| (s.width, s.height))
+                .unwrap_or((0, 0));
+            Page {
+                path,
+                width,
+                height,
+            }
+        })
+        .collect())
+}
+
 /// Absolute paths of the images directly inside `dir`, in natural order.
 pub fn list_pages(dir: &Path) -> io::Result<Vec<String>> {
     Ok(read_entries(&fs::canonicalize(dir)?)?.0)
@@ -197,6 +224,28 @@ mod tests {
         let pages = list_pages(book).unwrap();
         assert_eq!(file_names(&pages), vec!["1.jpg", "02.png", "3.WEBP"]);
         assert!(Path::new(&pages[0]).is_absolute());
+    }
+
+    /// Smallest PNG header imagesize can read: signature + IHDR.
+    fn png_header(w: u32, h: u32) -> Vec<u8> {
+        let mut b = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+        b.extend_from_slice(b"IHDR");
+        b.extend_from_slice(&w.to_be_bytes());
+        b.extend_from_slice(&h.to_be_bytes());
+        b.extend_from_slice(&[8, 6, 0, 0, 0, 0, 0, 0, 0]);
+        b
+    }
+
+    #[test]
+    fn sized_pages_report_header_dimensions() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("1.png"), png_header(800, 1200)).unwrap();
+        fs::write(dir.path().join("2.png"), b"not an image").unwrap();
+        let pages = list_pages_sized(dir.path()).unwrap();
+        assert_eq!(pages.len(), 2);
+        assert!(pages[0].path.ends_with("1.png"));
+        assert_eq!((pages[0].width, pages[0].height), (800, 1200));
+        assert_eq!((pages[1].width, pages[1].height), (0, 0));
     }
 
     #[test]

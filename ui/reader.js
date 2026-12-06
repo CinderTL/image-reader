@@ -35,7 +35,7 @@ function initReader() {
   view.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    zoomBy(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    zoomBy(e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP, e.clientX, e.clientY);
   }, { passive: false });
   view.addEventListener('scroll', () => {
     if (R.mode !== 'scroll' || R.scrollRaf) return;
@@ -155,15 +155,26 @@ function makePage(i) {
   img.dataset.i = i;
   img.decoding = 'async';
   if (R.mode === 'scroll') img.loading = 'lazy';
-  img.onload = () => sizeImage(img);
+  img.onload = () => {
+    // The header size can disagree with what the browser decodes (EXIF
+    // rotation, unreadable header); trust the decoded size, keep the view.
+    const p = R.pages[i];
+    if (p.width === img.naturalWidth && p.height === img.naturalHeight) return;
+    const anchor = captureAnchor();
+    p.width = img.naturalWidth;
+    p.height = img.naturalHeight;
+    sizeImage(img);
+    restoreAnchor(anchor);
+  };
   img.onerror = () => {
     const box = document.createElement('div');
     box.className = 'broken';
     box.dataset.i = i;
-    box.textContent = `Can't load ${baseName(R.pages[i])}`;
+    box.textContent = `Can't load ${baseName(R.pages[i].path)}`;
     img.replaceWith(box);
   };
-  img.src = fileSrc(R.pages[i]);
+  img.src = fileSrc(R.pages[i].path);
+  sizeImage(img);
   return img;
 }
 
@@ -201,18 +212,21 @@ function render() {
 function preload() {
   const last = visibleIndexes().at(-1);
   for (const i of [last + 1, last + 2]) {
-    if (i < R.pages.length) new Image().src = fileSrc(R.pages[i]);
+    if (i < R.pages.length) new Image().src = fileSrc(R.pages[i].path);
   }
 }
 
+// Give the page its final box up front (from the header size), so nothing
+// shifts while images load.
 function sizeImage(img) {
-  if (!img.naturalWidth) return;
+  const page = R.pages[img.dataset.i];
+  const nw = page.width || img.naturalWidth;
+  const nh = page.height || img.naturalHeight;
+  if (!nw || !nh) return;
   const view = $('#view');
   const perRow = R.mode === 'double' && R.index > 0 ? 2 : 1;
   const vw = view.clientWidth / perRow;
   const vh = view.clientHeight;
-  const nw = img.naturalWidth;
-  const nh = img.naturalHeight;
   let w;
   switch (R.fit) {
     case 'width': w = vw; break;
@@ -220,14 +234,44 @@ function sizeImage(img) {
     case 'original': w = nw; break;
     default: w = Math.min(vw, (nw * vh) / nh);
   }
-  img.style.width = `${Math.round(w * R.scale)}px`;
+  w *= R.scale;
+  img.style.width = `${Math.round(w)}px`;
+  img.style.height = `${Math.round((w * nh) / nw)}px`;
   img.classList.add('sized');
 }
 
-function resizeAll() {
-  const keep = R.index;
+// Resize every page while keeping the point at (clientX, clientY), or the
+// view centre, in place.
+function resizeAll(clientX, clientY) {
+  const anchor = captureAnchor(clientX, clientY);
   for (const img of $$('#pages img')) sizeImage(img);
-  if (R.mode === 'scroll') scrollToPage(keep);
+  restoreAnchor(anchor);
+}
+
+// Remember which spot of which page sits under a viewport point.
+function captureAnchor(clientX, clientY) {
+  const view = $('#view');
+  const r = view.getBoundingClientRect();
+  const x = (clientX ?? r.left + view.clientWidth / 2) - r.left;
+  const y = (clientY ?? r.top + view.clientHeight / 2) - r.top;
+  const a = { x, y, fx: (view.scrollLeft + x) / view.scrollWidth };
+  const el = R.mode === 'scroll' ? pageAt(view.scrollTop + y) : null;
+  if (el && el.offsetHeight) {
+    a.i = el.dataset.i;
+    a.fy = (view.scrollTop + y - el.offsetTop) / el.offsetHeight;
+  } else {
+    a.fy = (view.scrollTop + y) / view.scrollHeight;
+  }
+  return a;
+}
+
+function restoreAnchor(a) {
+  const view = $('#view');
+  view.scrollLeft = a.fx * view.scrollWidth - a.x;
+  const el = a.i != null && $(`#pages > [data-i="${a.i}"]`);
+  view.scrollTop = el
+    ? el.offsetTop + a.fy * el.offsetHeight - a.y
+    : a.fy * view.scrollHeight - a.y;
 }
 
 function updateCounter() {
@@ -244,16 +288,23 @@ function scrollToPage(i) {
   if (el) $('#view').scrollTop = el.offsetTop;
 }
 
-function trackScrollPage() {
+// The page element covering content offset `y` (binary search; pages are
+// stacked in order).
+function pageAt(y) {
   const els = $$('#pages > [data-i]');
-  const top = $('#view').scrollTop + 1;
   let lo = 0;
   let hi = els.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (els[mid].offsetTop <= top) lo = mid;
+    if (els[mid].offsetTop <= y) lo = mid;
     else hi = mid - 1;
   }
+  return els[lo];
+}
+
+function trackScrollPage() {
+  const el = pageAt($('#view').scrollTop + 1);
+  const lo = el ? Number(el.dataset.i) : 0;
   if (lo !== R.index) {
     R.index = lo;
     updateCounter();
@@ -310,9 +361,9 @@ function setFit(fit) {
   save();
 }
 
-function zoomBy(f) {
+function zoomBy(f, clientX, clientY) {
   R.scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, R.scale * f));
-  resizeAll();
+  resizeAll(clientX, clientY);
   updateCounter();
   save();
 }

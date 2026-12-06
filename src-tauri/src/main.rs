@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use reader_core::library::{self, Book, Chapter};
+use reader_core::library::{self, Book, Chapter, Page};
 use reader_core::state::{History, Settings, Store, Visit};
 use reader_core::tags::{self, TagFile};
 use std::path::{Path, PathBuf};
@@ -41,8 +41,8 @@ async fn list_chapters(path: String) -> Result<Vec<Chapter>, String> {
 }
 
 #[tauri::command]
-async fn list_pages(path: String) -> Result<Vec<String>, String> {
-    library::list_pages(Path::new(&path)).map_err(err)
+async fn list_pages(path: String) -> Result<Vec<Page>, String> {
+    library::list_pages_sized(Path::new(&path)).map_err(err)
 }
 
 #[tauri::command]
