@@ -40,6 +40,17 @@ pub struct History {
     pub recent: Vec<String>,
 }
 
+/// One reading event: the library is open, and optionally a book at a page.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Visit {
+    pub library: String,
+    pub book: Option<String>,
+    pub page: usize,
+    pub mode: String,
+    pub zoom: String,
+}
+
 /// Settings and history files in the app's config directory.
 pub struct Store {
     dir: PathBuf,
@@ -88,6 +99,28 @@ impl Store {
         Ok(true)
     }
 
+    /// Merge one visit into the saved history, so a window holding stale
+    /// history in memory can never write back what was cleared.
+    pub fn record_visit(&self, visit: &Visit, incognito: bool, now: u64) -> io::Result<bool> {
+        let mut h = self.load_history();
+        h.last_library = Some(visit.library.clone());
+        if let Some(book) = &visit.book {
+            h.last_book = Some(book.clone());
+            h.books.insert(
+                book.clone(),
+                BookProgress {
+                    page: visit.page,
+                    mode: visit.mode.clone(),
+                    zoom: visit.zoom.clone(),
+                    last_read: now,
+                },
+            );
+            h.recent.retain(|b| b != book);
+            h.recent.insert(0, book.clone());
+        }
+        self.record(&h, incognito)
+    }
+
     pub fn clear_history(&self) -> io::Result<()> {
         match fs::remove_file(self.dir.join(HISTORY_FILE)) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
@@ -114,6 +147,84 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let s = Store::new(dir.path().join("cfg"));
         (dir, s)
+    }
+
+    fn visit(book: &str, page: usize) -> Visit {
+        Visit {
+            library: "/lib".into(),
+            book: Some(book.into()),
+            page,
+            mode: "single".into(),
+            zoom: "page@1".into(),
+        }
+    }
+
+    #[test]
+    fn visits_merge_into_saved_history() {
+        let (_d, s) = store();
+        assert!(s.record_visit(&visit("/lib/A", 3), false, 10).unwrap());
+        assert!(s.record_visit(&visit("/lib/B", 7), false, 20).unwrap());
+        let h = s.load_history();
+        assert_eq!(h.last_library.as_deref(), Some("/lib"));
+        assert_eq!(h.last_book.as_deref(), Some("/lib/B"));
+        assert_eq!(h.recent, vec!["/lib/B", "/lib/A"]);
+        assert_eq!(h.books["/lib/A"].page, 3);
+        assert_eq!(h.books["/lib/B"].last_read, 20);
+        assert_eq!(h.books["/lib/B"].zoom, "page@1");
+    }
+
+    #[test]
+    fn revisit_moves_book_to_front_once() {
+        let (_d, s) = store();
+        s.record_visit(&visit("/lib/A", 1), false, 1).unwrap();
+        s.record_visit(&visit("/lib/B", 1), false, 2).unwrap();
+        s.record_visit(&visit("/lib/A", 5), false, 3).unwrap();
+        assert_eq!(s.load_history().recent, vec!["/lib/A", "/lib/B"]);
+    }
+
+    #[test]
+    fn library_only_visit_keeps_last_book() {
+        let (_d, s) = store();
+        s.record_visit(&visit("/lib/A", 1), false, 1).unwrap();
+        let lib_only = Visit {
+            library: "/other".into(),
+            ..Default::default()
+        };
+        s.record_visit(&lib_only, false, 2).unwrap();
+        let h = s.load_history();
+        assert_eq!(h.last_library.as_deref(), Some("/other"));
+        assert_eq!(h.books.len(), 1);
+    }
+
+    #[test]
+    fn visit_after_clear_does_not_resurrect_old_entries() {
+        let (_d, s) = store();
+        s.record_visit(&visit("/lib/A", 1), false, 1).unwrap();
+        s.clear_history().unwrap();
+        s.record_visit(&visit("/lib/B", 1), false, 2).unwrap();
+        let h = s.load_history();
+        assert_eq!(h.recent, vec!["/lib/B"]);
+        assert!(!h.books.contains_key("/lib/A"));
+    }
+
+    #[test]
+    fn visit_respects_incognito_pause_and_off() {
+        let (_d, s) = store();
+        assert!(!s.record_visit(&visit("/lib/A", 1), true, 1).unwrap());
+        s.apply_settings(&Settings {
+            history_enabled: true,
+            history_paused: true,
+        })
+        .unwrap();
+        assert!(!s.record_visit(&visit("/lib/A", 1), false, 1).unwrap());
+        s.apply_settings(&Settings {
+            history_enabled: false,
+            history_paused: false,
+        })
+        .unwrap();
+        assert!(!s.record_visit(&visit("/lib/A", 1), false, 1).unwrap());
+        s.apply_settings(&Settings::default()).unwrap();
+        assert_eq!(s.load_history(), History::default());
     }
 
     fn sample(lib: &str) -> History {

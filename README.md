@@ -1,0 +1,62 @@
+# Image Reader
+
+Fast, dark, no-nonsense reader for comics stored as folders of images.
+
+- Pick a folder: every subfolder is a book, every image inside it is a page
+  (natural order, so `1, 2, 10` and `001, 002, 010` both sort right).
+- Formats: jpg, jpeg, png, webp, gif, bmp, avif — mixed freely.
+- Reading modes: scroll, single page, double page. Zoom: fit width / height /
+  page, original, and free zoom.
+- Tags are saved in `.image-reader-tags.json` inside the library folder, so they
+  travel with your comics.
+- History (last library, page per book) is on by default. Settings lets you
+  pause it, clear it, or turn it off (which deletes it).
+- Incognito window (`Ctrl+Shift+N`): never reads or writes history.
+
+## Install
+
+```bash
+sudo apt install ./image-reader_0.1.0_amd64.deb
+```
+
+Needs WebKitGTK 4.1: Ubuntu 22.04+, Debian 12+, Linux Mint 21+, Pop!_OS 22.04+.
+apt pulls the dependencies.
+
+Uninstall: `sudo apt remove image-reader`.
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `←` `→` / click left or right half | previous / next page |
+| `Space` / `Shift+Space`, `PgUp` / `PgDn` | scroll a screen (turns the page at the edge) |
+| `Home` / `End` | first / last page |
+| `1` `2` `3` | scroll / single / double mode |
+| `W` `H` `P` `O` | fit width / height / page / original |
+| `+` `-` `0`, `Ctrl+wheel` | zoom in / out / reset |
+| `F` or `F11` | fullscreen |
+| `Esc` | leave fullscreen, else back to library |
+| `Ctrl+Shift+N` | new incognito window |
+
+Right-click a cover (or its **Tags** button) to edit its tags.
+
+## Build
+
+One-time build dependencies:
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev
+```
+
+Then:
+
+```bash
+npm install
+npm run tauri build -- --bundles deb
+```
+
+The package lands in `target/release/bundle/deb/`.
+
+Tests (no WebKit needed): `cargo test -p reader-core`.
+
+Change the icon: replace `icon-source.png`, then `npx tauri icon icon-source.png -o src-tauri/icons`.

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image Reader</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script src="library.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <!-- Empty workspace -->
+  <section id="empty" class="view">
+    <div class="corner">
+      <button data-act="incognito" title="New incognito window (Ctrl+Shift+N)">Incognito</button>
+      <button data-act="settings" title="Settings">Settings</button>
+    </div>
+    <button id="pick" class="big">Select folder</button>
+    <p class="incognito-note">Incognito window: nothing you open here is remembered.</p>
+  </section>
+
+  <!-- Library -->
+  <section id="library" class="view" hidden>
+    <header class="bar">
+      <strong id="lib-name"></strong>
+      <button data-act="pick">Change folder</button>
+      <input id="search" type="search" placeholder="Search" autocomplete="off">
+      <select id="tag-filter"><option value="">All tags</option></select>
+      <button id="continue" hidden></button>
+      <span class="grow"></span>
+      <button data-act="incognito" title="New incognito window (Ctrl+Shift+N)">Incognito</button>
+      <button data-act="settings">Settings</button>
+    </header>
+    <div id="grid"></div>
+    <p id="no-books" hidden>No folders with images here.</p>
+  </section>
+
+  <!-- Reader -->
+  <section id="reader" class="view" hidden>
+    <header class="bar" id="reader-bar">
+      <button id="back" title="Back to library (Esc)">Back</button>
+      <strong id="book-name"></strong>
+      <span id="counter"></span>
+      <span class="grow"></span>
+      <select id="mode" title="Reading mode (1/2/3)">
+        <option value="scroll">Scroll</option>
+        <option value="single">Single page</option>
+        <option value="double">Double page</option>
+      </select>
+      <select id="fit" title="Zoom (W/H/P/O)">
+        <option value="width">Fit width</option>
+        <option value="height">Fit height</option>
+        <option value="page">Fit page</option>
+        <option value="original">Original</option>
+      </select>
+      <button id="zoom-out" title="Zoom out (-)">−</button>
+      <span id="zoom-level"></span>
+      <button id="zoom-in" title="Zoom in (+)">+</button>
+      <button id="fullscreen" title="Fullscreen (F)">Full</button>
+    </header>
+    <div id="view" tabindex="-1"><div id="pages"></div></div>
+  </section>
+
+  <!-- Settings -->
+  <dialog id="settings">
+    <h2>Settings</h2>
+    <label><input type="checkbox" id="set-enabled"> Remember history</label>
+    <label><input type="checkbox" id="set-paused"> Pause history</label>
+    <p class="hint">Turning history off deletes everything saved. Pausing keeps it but records nothing new.</p>
+    <p class="hint incognito-note">This is an incognito window: it never records history.</p>
+    <div class="row">
+      <button id="clear-history">Clear history</button>
+      <span class="grow"></span>
+      <button id="settings-close">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Tag editor -->
+  <dialog id="tags">
+    <h2 id="tags-title"></h2>
+    <div id="tag-chips"></div>
+    <input id="tag-input" list="tag-list" placeholder="Add tag, press Enter" autocomplete="off">
+    <datalist id="tag-list"></datalist>
+    <p id="tag-error" class="error" hidden></p>
+    <div class="row"><span class="grow"></span><button id="tags-close">Done</button></div>
+  </dialog>
+</body>
+</html>
